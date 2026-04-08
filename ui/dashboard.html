@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevReady Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --bg-card: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --critical: #f85149;
+            --warning: #d29922;
+            --info: #58a6ff;
+            --success: #3fb950;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--success));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .logo-text h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .gauge-score {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .gauge-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-rescan {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-rescan:hover {
+            opacity: 0.9;
+        }
+
+        .btn-rescan:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: flex;
+            gap: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* Columns */
+        .columns-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .column {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .column-header {
+            padding: 15px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .column-header.critical {
+            background: rgba(248, 81, 73, 0.1);
+            color: var(--critical);
+        }
+
+        .column-header.warning {
+            background: rgba(210, 153, 34, 0.1);
+            color: var(--warning);
+        }
+
+        .column-header.info {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--info);
+        }
+
+        .column-content {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 200px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            padding: 40px 20px;
+        }
+
+        /* Issue Card */
+        .issue-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .issue-card.critical {
+            border-left: 4px solid var(--critical);
+        }
+
+        .issue-card.warning {
+            border-left: 4px solid var(--warning);
+        }
+
+        .issue-card.info {
+            border-left: 4px solid var(--info);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .issue-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+            flex: 1;
+        }
+
+        .severity-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .severity-badge.critical {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--critical);
+        }
+
+        .severity-badge.warning {
+            background: rgba(210, 153, 34, 0.2);
+            color: var(--warning);
+        }
+
+        .severity-badge.info {
+            background: rgba(88, 166, 255, 0.2);
+            color: var(--info);
+        }
+
+        .issue-description {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .code-block {
+            background: #0a0c10;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+
+        .code-block code {
+            color: var(--accent);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-fix {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-fix:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+
+        .btn-fix:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-fix.fixed {
+            background: var(--success);
+        }
+
+        .btn-fix.failed {
+            background: var(--critical);
+        }
+
+        .terminal {
+            display: none;
+            background: #0a0c10;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-muted);
+            height: 150px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .terminal-line {
+            margin-bottom: 2px;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(13, 17, 23, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-muted);
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Scanning your environment...</div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-section">
+            <div class="logo">DR</div>
+            <div class="logo-text">
+                <h1>DevReady</h1>
+                <p>Environment as Code</p>
+            </div>
+        </div>
+        
+        <div class="gauge-container">
+            <canvas id="healthGauge"></canvas>
+            <div class="gauge-center">
+                <div class="gauge-score" id="healthScore">--</div>
+                <div class="gauge-label">Health</div>
+            </div>
+        </div>
+        
+        <button class="btn-rescan" id="btnRescan">Re-Scan</button>
+    </header>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-item">
+            <span class="stat-label">Project:</span>
+            <span class="stat-value" id="projectName">--</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">OS:</span>
+            <span class="stat-value" id="osName">--</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Scanned:</span>
+            <span class="stat-value" id="scanTime">--</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Issues:</span>
+            <span class="stat-value" id="totalIssues">--</span>
+        </div>
+    </div>
+
+    <!-- Columns -->
+    <div class="columns-container">
+        <div class="column">
+            <div class="column-header critical">Critical</div>
+            <div class="column-content" id="criticalColumn">
+                <div class="empty-state">No critical issues</div>
+            </div>
+        </div>
+        
+        <div class="column">
+            <div class="column-header warning">Warning</div>
+            <div class="column-content" id="warningColumn">
+                <div class="empty-state">No warnings</div>
+            </div>
+        </div>
+        
+        <div class="column">
+            <div class="column-header info">Info</div>
+            <div class="column-content" id="infoColumn">
+                <div class="empty-state">No info items</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dynamic port: injected by main.py or default to 7337
+        const BASE_URL = `http://localhost:${window.DEVREADY_PORT || 7337}`;
+
+        let healthChart = null;
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        function getHealthColor(score) {
+            if (score >= 80) return '#3fb950';
+            if (score >= 50) return '#d29922';
+            return '#f85149';
+        }
+
+        function updateHealthGauge(score) {
+            document.getElementById('healthScore').textContent = score;
+            document.getElementById('healthScore').style.color = getHealthColor(score);
+            
+            const ctx = document.getElementById('healthGauge').getContext('2d');
+            const color = getHealthColor(score);
+            
+            if (healthChart) {
+                healthChart.destroy();
+            }
+            
+            healthChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, 100 - score],
+                        backgroundColor: [color, '#30363d'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: {
+                        animateRotate: true,
+                        duration: 1000,
+                        easing: 'ease'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+        }
+
+        function createIssueCard(issue) {
+            const card = document.createElement('div');
+            card.className = `issue-card ${issue.severity}`;
+            card.id = `issue-${issue.id}`;
+            
+            const command = issue.fix_windows || issue.fix_mac || issue.fix_linux || 'Manual fix required';
+            
+            card.innerHTML = `
+                <div class="issue-header">
+                    <div class="issue-title">${issue.title}</div>
+                    <span class="severity-badge ${issue.severity}">${issue.severity}</span>
+                </div>
+                <div class="issue-description">${issue.description}</div>
+                <div class="code-block">
+                    <code>${command}</code>
+                    <button class="btn-copy" onclick="copyCommand('${command.replace(/'/g, "\\'")}')">Copy</button>
+                </div>
+                ${issue.auto_fixable ? `
+                    <button class="btn-fix" onclick="runFix('${issue.id}')">Auto Fix</button>
+                    <div class="terminal" id="terminal-${issue.id}"></div>
+                ` : '<button class="btn-fix" disabled>Manual Fix Required</button>'}
+            `;
+            
+            // Store fix commands on the element
+            if (issue.auto_fixable) {
+                card.dataset.fixWindows = issue.fix_windows || '';
+                card.dataset.fixMac = issue.fix_mac || '';
+                card.dataset.fixLinux = issue.fix_linux || '';
+            }
+            
+            return card;
+        }
+
+        function copyCommand(cmd) {
+            navigator.clipboard.writeText(cmd).then(() => {
+                // Visual feedback could be added here
+            });
+        }
+
+        async function runFix(issueId) {
+            const card = document.getElementById(`issue-${issueId}`);
+            const button = card.querySelector('.btn-fix');
+            const terminal = card.querySelector(`#terminal-${issueId}`);
+            
+            button.textContent = 'Fixing...';
+            button.disabled = true;
+            terminal.style.display = 'block';
+            terminal.innerHTML = '';
+            
+            try {
+                const response = await fetch(`${BASE_URL}/fix`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        issue_id: issueId,
+                        fix_windows: card.dataset.fixWindows,
+                        fix_mac: card.dataset.fixMac,
+                        fix_linux: card.dataset.fixLinux
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+                    
+                    const text = decoder.decode(value);
+                    const lines = text.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            
+                            if (data === '__DONE_SUCCESS__') {
+                                button.textContent = 'Fixed ✅';
+                                button.classList.add('fixed');
+                            } else if (data === '__DONE_FAILED__') {
+                                button.textContent = 'Failed ❌';
+                                button.classList.add('failed');
+                            } else {
+                                terminal.innerHTML += `<div class="terminal-line">${data}</div>`;
+                                terminal.scrollTop = terminal.scrollHeight;
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                terminal.innerHTML += `<div class="terminal-line" style="color: var(--critical)">Error: ${err.message}</div>`;
+                button.textContent = 'Failed ❌';
+                button.classList.add('failed');
+            }
+        }
+
+        function renderDashboard(data) {
+            // Update gauge
+            updateHealthGauge(data.health_score);
+            
+            // Update stats
+            const md = data.machine_data || {};
+            const pd = data.project_data || {};
+            document.getElementById('projectName').textContent = pd.project_type || 'Unknown';
+            document.getElementById('osName').textContent = md.os?.system || 'Unknown';
+            document.getElementById('scanTime').textContent = new Date().toLocaleTimeString();
+            document.getElementById('totalIssues').textContent = (data.issues || []).length;
+            
+            // Clear columns
+            document.getElementById('criticalColumn').innerHTML = '';
+            document.getElementById('warningColumn').innerHTML = '';
+            document.getElementById('infoColumn').innerHTML = '';
+            
+            // Add empty states if no issues
+            const severities = ['critical', 'warning', 'info'];
+            severities.forEach(sev => {
+                const hasIssues = (data.issues || []).some(i => i.severity === sev);
+                if (!hasIssues) {
+                    document.getElementById(`${sev}Column`).innerHTML = 
+                        `<div class="empty-state">No ${sev} issues</div>`;
+                }
+            });
+            
+            // Add issue cards
+            (data.issues || []).forEach(issue => {
+                const card = createIssueCard(issue);
+                document.getElementById(`${issue.severity}Column`).appendChild(card);
+            });
+        }
+
+        async function loadScan() {
+            showLoading();
+            
+            try {
+                let data;
+                
+                // If injected data exists (first load from main.py), use it
+                if (window.DEVREADY_DATA) {
+                    data = window.DEVREADY_DATA;
+                    // Clear it so Re-Scan hits the real server
+                    window.DEVREADY_DATA = null;
+                } else {
+                    // Real API call to the server
+                    const res = await fetch(`${BASE_URL}/scan`);
+                    data = await res.json();
+                }
+                
+                renderDashboard(data);
+            } catch (err) {
+                console.error('Failed to load scan:', err);
+                document.getElementById('healthScore').textContent = 'ERR';
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Event listeners
+        document.getElementById('btnRescan').addEventListener('click', loadScan);
+
+        // Load on page load
+        window.addEventListener('DOMContentLoaded', loadScan);
+    </script>
+</body>
+</html>

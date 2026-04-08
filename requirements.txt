@@ -1,0 +1,9 @@
+ollama
+rich
+flask
+flask-cors
+requests
+pydantic
+click
+psutil
+pyyaml

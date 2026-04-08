@@ -1,0 +1,26 @@
+rules:
+  - id: node_mismatch
+    severity: critical
+    title: "Node version mismatch"
+    description: "Installed Node version does not meet project requirement"
+    auto_fixable: true
+  - id: python_mismatch
+    severity: critical
+    title: "Python version mismatch"
+    description: "Installed Python version does not meet project requirement"
+    auto_fixable: true
+  - id: missing_env_vars
+    severity: critical
+    title: "Missing environment variables"
+    description: "Required env vars from .env.example are not set"
+    auto_fixable: true
+  - id: docker_missing
+    severity: warning
+    title: "Docker not installed"
+    description: "Project uses Docker but Docker is not installed"
+    auto_fixable: false
+  - id: git_not_configured
+    severity: warning
+    title: "Git not configured"
+    description: "Git user.name or user.email not set"
+    auto_fixable: false
